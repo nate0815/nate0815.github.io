@@ -6,7 +6,8 @@
  * (移植自 doc-system-kit。kit 版同時給 Codex CLI 用;本站只用 Claude Code,邏輯不變。)
  * 放在工具中立的 `.agents/hooks/`,由 .claude/settings.json 的 Stop hook 呼叫。
  *
- * 判斷很機械：觸發清單有異動 && 閘門檔沒異動 → 擋下並要求回填。
+ * 判斷很機械：觸發清單有異動 && 之後沒動過閘門檔 → 擋下並要求回填。
+ * 「異動」＝還沒 commit 的變動 ＋ 這條分支上還沒進 main 的 commit(2026-12-25 跟 kit 同步)。
  * 拿 DEVLOG 當唯一閘門，是因為規則本身就要求「全部都要回這裡補一則」。
  *
  * 語意判斷（實作是否牴觸 DESIGN 規格）不在這裡做 —— 那要讀得懂文意，
@@ -14,7 +15,8 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /* ══════════ 本站的設定,只需要改這一段 ══════════ */
 
@@ -50,6 +52,13 @@ const GATE = ['doc/DEVLOG.md']
 /** 規格正本：出現在異動清單時多帶一段提醒。 */
 const SPEC = 'doc/DESIGN.md'
 
+/** 長命分支。已經在這些分支（或它們的 origin/ 版本）裡的 commit 不再檢查。
+ *  就在長命分支上工作時，只拿 origin/ 的版本比，等於檢查「還沒 push 的 commit」。 */
+const BASES = ['main']
+
+/** 收件匣提醒:本站的 TECH 沒有收件匣,找不到這個標題就不會提醒。 */
+const INBOX = { file: 'doc/TECH.md', heading: '目前收件匣', limit: 10 }
+
 /* ══════════════════ 以下不必改 ══════════════════ */
 
 /** 檢查工具壞掉不該卡住工作 —— 任何意外都靜默放行。 */
@@ -65,13 +74,54 @@ function readStdin() {
   }
 }
 
-/** git status --porcelain 的一行 → 檔案路徑。
- *  前 3 字元是狀態碼；改名是 "R  old -> new"，要取右邊那個。 */
-function pathOf(line) {
-  let p = line.slice(3).trim()
-  const arrow = p.indexOf(' -> ')
-  if (arrow !== -1) p = p.slice(arrow + 4)
-  return p.replace(/^"|"$/g, '')
+const root = () => input.cwd || process.cwd()
+
+/** core.quotepath=false：否則非 ASCII 檔名會被跳脫成 \345\225\237... 比對不到。 */
+function git(...args) {
+  return execFileSync('git', ['-c', 'core.quotepath=false', '-C', root(), ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 64 * 1024 * 1024,
+  })
+}
+
+const unquote = (p) => p.replace(/^"|"$/g, '')
+
+/** 工作區的異動：[{ path, deleted }]。
+ *  --no-renames：改名拆成「刪舊檔＋加新檔」，把程式搬出觸發目錄才抓得到。
+ *  -uall：未追蹤的目錄要展開成逐檔，否則整個 doc/ 只會是一行 "?? doc/"，抓不到 DEVLOG。 */
+function dirtyChanges() {
+  return git('status', '--porcelain', '-uall', '--no-renames')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => ({ path: unquote(l.slice(3).trim()), deleted: l.slice(0, 2).includes('D') }))
+}
+
+/** 還沒進長命分支的 commit，新的在前：[[{ path, deleted }], …]。
+ *  找不到可以比的基準（沒有 remote 又直接在 main 上）就回空陣列，退回只看工作區。 */
+function branchCommits() {
+  try {
+    const refs = git('for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes')
+      .split('\n')
+    const current = git('rev-parse', '--abbrev-ref', 'HEAD').trim()
+    const bases = BASES.flatMap((b) => ['origin/' + b, b]).filter(
+      (b) => b !== current && refs.includes(b)
+    )
+    // 在長命分支上時，要有它自己的 origin/ 版本才知道哪些是新的
+    if (BASES.includes(current) && !bases.includes('origin/' + current)) return []
+    if (bases.length === 0) return []
+    return git('log', '-n', '200', '--no-merges', '--no-renames', '--name-status', '--format=%x00', 'HEAD', '--not', ...bases)
+      .split('\0')
+      .slice(1)
+      .map((block) =>
+        block
+          .split('\n')
+          .filter((l) => l.includes('\t'))
+          .map((l) => ({ path: unquote(l.split('\t')[1]), deleted: l.startsWith('D') }))
+      )
+  } catch {
+    return [] // 沒有任何 commit、detached HEAD 等：退回只看工作區
+  }
 }
 
 let input
@@ -85,32 +135,69 @@ try {
 // Claude Code 連續擋 8 次會強制覆蓋本 hook，這行讓同一批變動只擋一次。
 if (input.stop_hook_active === true) bail()
 
-const root = input.cwd || process.cwd()
+/** 路徑是否命中清單。結尾帶 `/` 的項目視為目錄前綴，其餘要完全相等。 */
+const matches = (f, list) => list.some((t) => (t.endsWith('/') ? f.startsWith(t) : f === t))
 
-let changed
+let top, dirty
 try {
-  // -uall：未追蹤的目錄要展開成逐檔，否則整個 doc/ 只會是一行 "?? doc/"，抓不到 DEVLOG。
-  // core.quotepath=false：否則非 ASCII 檔名會被跳脫成 \345\225\237... 比對不到。
-  const out = execFileSync(
-    'git',
-    ['-c', 'core.quotepath=false', '-C', root, 'status', '--porcelain', '-uall'],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-  )
-  changed = out.split('\n').filter(Boolean).map(pathOf)
+  top = git('rev-parse', '--show-toplevel').trim()
+  dirty = dirtyChanges()
 } catch {
   bail() // 不是 git repo、或 git 不在 PATH
 }
 
-/** 路徑是否命中清單。結尾帶 `/` 的項目視為目錄前綴，其餘要完全相等。 */
-const matches = (f, list) => list.some((t) => (t.endsWith('/') ? f.startsWith(t) : f === t))
+const read = (f) => readFileSync(join(top, f), 'utf8')
 
-const hit = changed.filter((f) => matches(f, TRIGGERS))
+/** 算不算真的回填：刪掉閘門檔、或留一個空檔都不算。 */
+function isBackfill({ path, deleted }) {
+  if (deleted || !matches(path, GATE)) return false
+  try {
+    return read(path).trim() !== ''
+  } catch {
+    return true // 那個 commit 之後檔案又被搬走了，當時有寫就算
+  }
+}
 
-if (hit.length === 0) bail()
-if (changed.some((f) => matches(f, GATE))) bail()
+const commits = branchCommits()
+
+// 從現在往回看，直到遇見最近一次回填；中間動到觸發清單的都還沒回填。
+// 同一個 commit 同時動了程式與閘門檔，算已回填。
+const hits = new Set()
+for (const changes of [dirty, ...commits]) {
+  if (changes.some(isBackfill)) break
+  for (const c of changes) if (matches(c.path, TRIGGERS)) hits.add(c.path)
+}
+const hit = [...hits]
+
+/** 收件匣超過上限就回一句提醒，否則回 null。只在這條分支動過那個檔時才數。 */
+function inboxNotice() {
+  if (![dirty, ...commits].flat().some((c) => c.path === INBOX.file)) return null
+  let count = 0
+  let level = 0
+  try {
+    for (const line of read(INBOX.file).split(/\r?\n/)) {
+      const h = /^(#+)\s+(.*)/.exec(line)
+      if (h && level && h[1].length <= level) break
+      if (h && h[2].includes(INBOX.heading)) level = h[1].length
+      else if (level && /^[-*] /.test(line)) count++
+    }
+  } catch {
+    return null
+  }
+  if (count <= INBOX.limit) return null
+  return `${INBOX.file} 的收件匣有 ${count} 條，超過上限 ${INBOX.limit} 條：發 PR 前請整併（整段搬進對應章節，不重新措辭）。`
+}
+
+const notice = inboxNotice()
+
+if (hit.length === 0) {
+  // systemMessage 是兩種工具共通的欄位：顯示給人看，不擋、也不會讓 AI 繼續動作
+  if (notice) writeFileSync(1, JSON.stringify({ systemMessage: notice }))
+  bail()
+}
 
 const lines = [
-  '文件還沒回填就想結束。以下檔案有異動，但 ' + GATE.join('／') + ' 都沒動：',
+  '文件還沒回填就想結束。以下檔案有異動（含已 commit 的），之後 ' + GATE.join('／') + ' 都沒動：',
   '',
   ...hit.map((f) => '  - ' + f),
   '',
@@ -119,6 +206,8 @@ const lines = [
   '  2. 沒牴觸再照路由表回填 TECH／WORKFLOW／README',
   '  3. 最後在 doc/DEVLOG.md 最上面加一段(做了什麼/為什麼/踩到的坑/待辦)',
 ]
+
+if (notice) lines.push('', '⚠ ' + notice)
 
 if (hit.includes(SPEC)) {
   lines.push(
@@ -129,4 +218,4 @@ if (hit.includes(SPEC)) {
   )
 }
 
-process.stdout.write(JSON.stringify({ decision: 'block', reason: lines.join('\n') }))
+writeFileSync(1, JSON.stringify({ decision: 'block', reason: lines.join('\n') }))
