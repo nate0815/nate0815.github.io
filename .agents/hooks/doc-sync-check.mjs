@@ -10,6 +10,10 @@
  * 「異動」＝還沒 commit 的變動 ＋ 這條分支上還沒進 main 的 commit(2026-12-25 跟 kit 同步)。
  * 拿 DEVLOG 當唯一閘門，是因為規則本身就要求「全部都要回這裡補一則」。
  *
+ * 沒有 hook 的環境(網頁對話、Cowork 之類)不會有人呼叫這支,要由 AI 自己跑:
+ *   node .agents/hooks/doc-sync-check.mjs --check
+ * 判斷完全一樣,一定會印出結論;沒過 exit 1,查不了 exit 2。
+ *
  * 語意判斷（實作是否牴觸 DESIGN 規格）不在這裡做 —— 那要讀得懂文意，
  * 是 doc-sync skill 的工作；本檔只做「有沒有回填」這種比對得出來的事。
  */
@@ -61,8 +65,15 @@ const INBOX = { file: 'doc/TECH.md', heading: '目前收件匣', limit: 10 }
 
 /* ══════════════════ 以下不必改 ══════════════════ */
 
-/** 檢查工具壞掉不該卡住工作 —— 任何意外都靜默放行。 */
-function bail() {
+const MANUAL = process.argv.includes('--check')
+
+/** 檢查工具壞掉不該卡住工作 —— 當 hook 跑時，任何意外都靜默放行。
+ *  手動跑相反：沉默會被當成通過，所以一定要講出來。 */
+function bail(why) {
+  if (MANUAL) {
+    writeFileSync(1, `⚠ 查不了：${why}。請照 doc-sync skill「沒有 hook 時的收工清單」人工核對。\n`)
+    process.exit(2)
+  }
   process.exit(0)
 }
 
@@ -124,11 +135,13 @@ function branchCommits() {
   }
 }
 
-let input
-try {
-  input = JSON.parse(readStdin())
-} catch {
-  bail()
+let input = {}
+if (!MANUAL) {
+  try {
+    input = JSON.parse(readStdin())
+  } catch {
+    bail()
+  }
 }
 
 // 迴圈守門：已經擋過一次就放行。
@@ -143,7 +156,7 @@ try {
   top = git('rev-parse', '--show-toplevel').trim()
   dirty = dirtyChanges()
 } catch {
-  bail() // 不是 git repo、或 git 不在 PATH
+  bail('這裡不是 git repo，或找不到 git')
 }
 
 const read = (f) => readFileSync(join(top, f), 'utf8')
@@ -191,9 +204,16 @@ function inboxNotice() {
 const notice = inboxNotice()
 
 if (hit.length === 0) {
-  // systemMessage 是兩種工具共通的欄位：顯示給人看，不擋、也不會讓 AI 繼續動作
-  if (notice) writeFileSync(1, JSON.stringify({ systemMessage: notice }))
-  bail()
+  if (MANUAL) {
+    // 規格的確認框在沒有 hook 的環境不會跳，所以回填過也要再提醒一次
+    const spec = [dirty, ...commits].flat().some((c) => c.path === SPEC)
+    const extra = [notice, spec && `${SPEC} 有異動：確認這次改動是人點頭過的，不是 AI 自行對齊實作。`]
+    writeFileSync(1, ['✅ 可以收工：沒有未回填的異動。', ...extra.filter(Boolean).map((l) => '⚠ ' + l)].join('\n') + '\n')
+  } else if (notice) {
+    // systemMessage 是兩種工具共通的欄位：顯示給人看，不擋、也不會讓 AI 繼續動作
+    writeFileSync(1, JSON.stringify({ systemMessage: notice }))
+  }
+  process.exit(0)
 }
 
 const lines = [
@@ -216,6 +236,11 @@ if (hit.includes(SPEC)) {
     '  (a) 這次改動是人裁決過的，不是 AI 自行對齊實作',
     '  (b) DESIGN 開頭的「最後更新」已改日期,DEVLOG 寫明改了什麼與為什麼'
   )
+}
+
+if (MANUAL) {
+  writeFileSync(1, '⛔ 還不能收工。\n' + lines.join('\n') + '\n')
+  process.exit(1)
 }
 
 writeFileSync(1, JSON.stringify({ decision: 'block', reason: lines.join('\n') }))
