@@ -66,6 +66,11 @@
 
 動到程式、樣式、設定或規格,收工前用 doc-sync skill 回填(Claude Code:`/doc-sync`)。
 **收工檢查會擋**:`.agents/hooks/doc-sync-check.mjs` 看到觸發清單裡的檔案有異動、而 `doc/DEVLOG.md` 沒動,就不讓這一輪結束。先 commit 也一樣:這條分支上回填之後的 commit 都會檢查。
+
+⚠️ **這些檢查只有 Claude Code 會自動跑**(終端機,或桌面版的 Code 分頁)。在一般對話、Cowork 裡改這個專案,
+不會有東西擋你,也不會跳確認框:改 DESIGN 前先問,收工前自己跑 `node .agents/hooks/doc-sync-check.mjs --check`。
+步驟見 doc-sync skill 的「沒有 hook 時的收工清單」。不確定有沒有 hook 就照做。
+
 流程與落點見 [.agents/skills/doc-sync/SKILL.md](.agents/skills/doc-sync/SKILL.md)。
 
 三條讓回填不痛的規矩:
