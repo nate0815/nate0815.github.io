@@ -65,7 +65,7 @@
 ## 6. 收工前要回填文件
 
 動到程式、樣式、設定或規格,收工前用 doc-sync skill 回填(Claude Code:`/doc-sync`)。
-**收工檢查會擋**:`.agents/hooks/doc-sync-check.mjs` 看到觸發清單裡的檔案有異動、而 `doc/DEVLOG.md` 沒動,就不讓這一輪結束。
+**收工檢查會擋**:`.agents/hooks/doc-sync-check.mjs` 看到觸發清單裡的檔案有異動、而 `doc/DEVLOG.md` 沒動,就不讓這一輪結束。先 commit 也一樣:這條分支上回填之後的 commit 都會檢查。
 流程與落點見 [.agents/skills/doc-sync/SKILL.md](.agents/skills/doc-sync/SKILL.md)。
 
 三條讓回填不痛的規矩:

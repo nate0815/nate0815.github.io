@@ -23,6 +23,30 @@
 
 ---
 
+## 2026-12-25 — 收工檢查換新版、ChiaoFlow 草稿移出本 repo
+
+**做了什麼**
+
+- `.agents/hooks/doc-sync-check.mjs` 換成 doc-system-kit 新版的判斷邏輯,觸發清單與閘門維持本站的設定
+- 刪掉 `source/_drafts/chiaoflow-doc-system.md`,內容移到私有的 doc-system-kit
+
+**為什麼**
+
+- 舊版只看還沒 commit 的變動,先 commit 再收工就整個繞過去;空白的 DEVLOG 也算回填
+- 本 repo 是公開的,草稿雖然不會出現在網站上,GitHub 上看得到。使用者還不想公開 doc-system-kit
+
+**驗證了什麼**
+
+- 餵指令測過:乾淨時放行、改設定後先 commit 會擋、DEVLOG 有寫就放行
+- 重建網站正常
+
+**還沒做 / 下次要做**
+
+- [ ] 草稿仍留在 git 的歷史紀錄裡,GitHub 上翻舊 commit 還看得到
+- [ ] kit 新版的規格保護(用指令改 DESIGN 也跳確認框)沒有裝:DESIGN「明確不做的事」寫明不裝 `design-guard.mjs`,待使用者決定
+
+---
+
 ## 2026-12-25 — 新增作品 MISSION XMAS 與開發心得文,修正「關於」頁的 Email 圖示
 
 **做了什麼**
@@ -252,7 +276,7 @@
 - [x] 「關於」頁的 Email 圖示沒顯示(設定寫的 `icon-envelope-fill` 不存在)。2026-12-25 改成 `icon-mail`。原本待決定:改成 `icon-mail` 讓它顯示,或等換成對外專用信箱再處理
 - [ ] UwU、There Is No Loop 的 `role`,以及 UwU 的玩法標籤
 - [ ] IG 個人檔案的連結欄位填上本站網址
-- [ ] ChiaoFlow 文章正文;發布前要先把 doc-system-kit 的 repo 改成公開
+- [ ] ChiaoFlow 文章正文;發布前要先把 doc-system-kit 的 repo 改成公開(草稿 2026-12-25 移到 doc-system-kit,要發布時再搬回 `source/_drafts/`)
 - [ ] 購買 `na23.dev` 並掛自訂網域(CNAME 放 `source/CNAME`;Translate 那兩行連結的 `u=` 要一起改)
 
 需要實機確認:
