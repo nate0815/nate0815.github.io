@@ -10,7 +10,7 @@ tags:
 index_img: /posts/mission-xmas-dev-notes/boom.jpg
 ---
 
-> 本文整理自我在[噗浪](https://www.plurk.com/p/3jju6tw021)(2026/12/24)和 IG 上零散的心得，再補上開發過程的紀錄。遊戲可以在 [itch.io](https://na23dev.itch.io/mission-xmas) 直接遊玩，電腦和手機都可以，建議開啟聲音。
+> 本文整理自我在[噗浪](https://www.plurk.com/p/3jju6tw021)(2026/12/24)和 IG 上零散的心得，再補上開發當下的紀錄。遊戲可以在 [itch.io](https://na23dev.itch.io/mission-xmas) 直接遊玩，電腦和手機都可以，建議開啟聲音。
 
 這是一個裝扮聖誕樹的小遊戲，也是我第一次把 3D 的東西做到小遊戲裡。
 
@@ -25,6 +25,16 @@ index_img: /posts/mission-xmas-dev-notes/boom.jpg
 剛好聖誕節快到了，想到小時候蠻喜歡裝扮聖誕樹的活動，加上我又喜歡放一些奇奇怪怪的小東西（個人品味的部分）。
 
 我想要把電子遊戲裡「可以互動」的部分，和我自己想傳達的想法結合，最終就做了這個裝扮聖誕樹、但是物件之間也有互動的小遊戲。
+
+第一個 demo 做出來的那天晚上，我是這樣介紹它的：
+
+> 我想在聚會上跟大家多一點互動，所以做了這個讓大家裝飾聖誕樹的小互動遊戲。
+>
+> 然後我想放一些很ㄎㄧㄤ的東西，像是放完炸彈會爆炸、放鴨子會呱呱叫之類的，最後放一個星星或猩猩。
+>
+> 希望到時現場的大家玩了會開心……
+
+之前都在聚會上白吃白喝，沒什麼可以拿出來讓大家玩的東西，這次終於有東西可以分享了。沒有要做得多精緻或多厲害，就是一個聚會送禮的心情。
 
 最後的拍立得照片，就是我想要送給大家的禮物。
 
@@ -48,6 +58,38 @@ index_img: /posts/mission-xmas-dev-notes/boom.jpg
 
 ![現在的裝飾畫面：點掛點，再從右邊選物件](decorate.jpg)
 
+## 下班後的進度
+
+平日大多是下班回家才做。那幾天有錄影片貼到噗浪，現在回頭看，剛好可以看到它一天一天長大。
+
+### 12/6：機制先成型
+
+畫面還很陽春，但掛物件、放星星或猩猩、三個鏡頭、選一幕當照片，整個流程已經跑得起來了。
+
+我自己邊看邊笑，笑死。影片要看到最後。這時候還沒有音樂音效，聽到的是我的作業用 BGM，可以開靜音。
+
+<iframe src="https://www.youtube-nocookie.com/embed/nf02Q7lTqYQ" title="Mission XMas 開發紀錄 12/6" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0;margin:1rem 0"></iframe>
+
+### 12/7：美術和聲音
+
+下班回家大幅調整了美術，再加上音樂音效，完成度大增。跟前一天的影片對照著看，差很多。
+
+<iframe src="https://www.youtube-nocookie.com/embed/lwbDA2Fd7Ww" title="Mission XMas 開發紀錄 12/7" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0;margin:1rem 0"></iframe>
+
+### 12/8：操作和介面
+
+第三天的下班時間，調整操作流程、優化介面，還有卡通風格的 shader 跟模型。
+
+<iframe src="https://www.youtube-nocookie.com/embed/Mb22IVr-rss" title="Mission XMas 開發紀錄 12/8" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0;margin:1rem 0"></iframe>
+
+### 12/15：封版
+
+中間幾天多做了一些物件跟動態，也接了一個後端存輸出的圖，讓大家最後可以掃 QR Code，把結算圖帶回家。
+
+因為到時候是要在聚會上，讓大家現場操作我的筆電，所以封版後先在筆電上跑過一次。
+
+後來公開的網頁版就把上傳跟 QR Code 拿掉了，改成直接把照片存到自己的裝置。
+
 ## 關於互動物件
 
 我放了一些自己覺得好玩的互動物件：炸彈會把旁邊的東西炸飛、馬桶沖水會讓旁邊的東西跟著轉、薑餅人會繞著樹跑一圈。
@@ -61,6 +103,8 @@ index_img: /posts/mission-xmas-dev-notes/boom.jpg
 完全體現了我對諧音梗的熱愛。
 
 ![放上猩猩之後的 MISSION COMPLETE!](mission-complete.jpg)
+
+大部分的 3D 物件都是網路上的開源素材，所以標題畫面特別做了一個借物表，寫了所有用上的素材來源。
 
 ## 一些實作小知識
 
