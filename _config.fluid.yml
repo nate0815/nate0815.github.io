@@ -1028,7 +1028,7 @@ about:
     # 主題的圖示字型沒有 itch.io,這個圖示是 source/css/custom.css 自己補的
     - { class: "icon-itchio", link: "https://na23dev.itch.io/", tip: "itch.io" }
     - { class: "iconfont icon-instagram-fill", link: "https://www.instagram.com/chiaoguy/", tip: "Instagram" }
-    - { class: "iconfont icon-envelope-fill", link: "mailto:nate08151995@gmail.com", tip: "Email" }
+    - { class: "iconfont icon-mail", link: "mailto:nate08151995@gmail.com", tip: "Email" }
 
 
 #---------------------------

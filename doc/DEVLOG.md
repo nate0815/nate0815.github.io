@@ -23,6 +23,31 @@
 
 ---
 
+## 2026-12-25 — 新增作品 MISSION XMAS 與開發心得文,修正「關於」頁的 Email 圖示
+
+**做了什麼**
+
+- `source/_data/portfolio.yml`:最前面新增 MISSION XMAS,設 `featured: true`,首頁精選變成三個
+- 新文章 `source/_posts/mission-xmas-dev-notes.md` 與 5 張配圖
+- `_config.fluid.yml`:Email 圖示從不存在的 `icon-envelope-fill` 改成 `icon-mail`
+
+**為什麼**
+
+- 文章以使用者自己的噗浪與 IG 心得為主,原型那一段依 MissionXMas repo 的開發紀錄補上。IG 限時動態的底圖是別人的角色圖,所以只用文字、不放圖
+- 封面用使用者電腦裡的 itch.io 封面原檔(`build/itch/cover_A_day_1260x1000.png`),原圖備份在 `asset/portfolio/mission-xmas.png`。配圖兩張截自社群影片(拍立得、MISSION COMPLETE),其餘三張是執行 MissionXMas 專案截的
+
+**驗證了什麼**
+
+- 重建後首頁、作品集、文章頁的 HTML 都有新內容;截圖看過首頁(深色)、作品集與文章頁(淺色)。這次在雲端環境做,主題的外部 CSS 被擋,導覽列與整體版面沒有驗到
+- `icon-mail` 在主題使用的圖示 CSS 裡確實存在
+
+**還沒做 / 下次要做**
+
+- [x] MISSION XMAS 的 `role` 與標籤是代寫的(2026-12-25 使用者確認)
+- [ ] 上線後到「關於」頁確認 Email 圖示有顯示
+
+---
+
 ## 2026-10-18 — 頁尾加上輝光管訪客計數器(GoatCounter)
 
 **做了什麼**
@@ -224,7 +249,7 @@
 
 - [ ] 重開 Claude Code session,確認 DESIGN.md 寫入會跳確認框、收工檢查會擋(見 2026-10-18「移植 doc-system-kit」)
 - [ ] 綠界贊助網址(見 2026-10-18 段落;使用者銀行驗證中,只申請非信用卡與信用卡兩項金流)
-- [ ] 「關於」頁的 Email 圖示沒顯示(設定寫的 `icon-envelope-fill` 不存在)。待決定:改成 `icon-mail` 讓它顯示,或等換成對外專用信箱再處理
+- [x] 「關於」頁的 Email 圖示沒顯示(設定寫的 `icon-envelope-fill` 不存在)。2026-12-25 改成 `icon-mail`。原本待決定:改成 `icon-mail` 讓它顯示,或等換成對外專用信箱再處理
 - [ ] UwU、There Is No Loop 的 `role`,以及 UwU 的玩法標籤
 - [ ] IG 個人檔案的連結欄位填上本站網址
 - [ ] ChiaoFlow 文章正文;發布前要先把 doc-system-kit 的 repo 改成公開
